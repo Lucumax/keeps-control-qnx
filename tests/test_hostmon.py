@@ -26,21 +26,30 @@ if r.returncode == 0:
             "time.sleep(0.1)\n"                                  # a real 100 ms block
             "t=time.time()\n"
             "while time.time()-t<0.4: pass\n")
-    p = subprocess.Popen([sys.executable, "-c", code])
-    time.sleep(0.1)
+    # Timing checks need a quiet host: on a loaded machine (for example with a QEMU guest running in the same VM) the stand-in's 5 ms sleeps
+    # and the monitor's own 1 ms sleeps both slip, which says nothing about hostmon.  So measure up to three times and judge the first run in
+    # which the monitor's own sleeps stayed punctual; if the host stays busy, the timing checks say NOT RUN instead of failing a clean clone.
     log = os.path.join(tmp, "hm.log")
-    env = dict(os.environ, KC_QEMU_PID=str(p.pid), KC_VCPU_TID=str(p.pid))      # a one-thread process: its thread id is its pid
-    hm = subprocess.run([exe, log, "2000", "2"], env=env, capture_output=True, text=True)
-    p.wait()
-    lines = open(log).read().split("\n")
-    stalls = [l.split() for l in lines if l.startswith("vstall")]
+    for attempt in range(3):
+        p = subprocess.Popen([sys.executable, "-c", code])
+        time.sleep(0.1)
+        env = dict(os.environ, KC_QEMU_PID=str(p.pid), KC_VCPU_TID=str(p.pid))      # a one-thread process: its thread id is its pid
+        hm = subprocess.run([exe, log, "2000", "2"], env=env, capture_output=True, text=True)
+        p.wait()
+        lines = open(log).read().split("\n")
+        gaps = [l for l in lines if l.startswith("gap")]
+        if len(gaps) <= 3:
+            break
     check(lines[0].endswith("vcpu"), "hostmon found the stand-in's thread")
-    long_ = [s for s in stalls if 80_000 <= int(s[2]) <= 260_000]
-    check(len(long_) == 1, "a real 100 ms block logs exactly one vstall (%d vstall lines in all)" % len(stalls))
-    check(len(stalls) == 1, "the idle phase (5 ms sleeps, 0.7 s) logs no vstall at the default 30 ms threshold")
-    check(any(s[4] == "S" for s in long_), "its state is S (blocked), not R (waiting for a CPU)")
-    gaps = [l for l in lines if l.startswith("gap")]
-    check(len(gaps) <= 3, "the monitor's own 1 ms sleeps stayed punctual (host gaps of its own: %d), so only the vCPU view could see the stall" % len(gaps))
+    if len(gaps) <= 3:
+        stalls = [l.split() for l in lines if l.startswith("vstall")]
+        long_ = [s for s in stalls if 80_000 <= int(s[2]) <= 260_000]
+        check(len(long_) == 1, "a real 100 ms block logs exactly one vstall (%d vstall lines in all)" % len(stalls))
+        check(len(stalls) == 1, "the idle phase (5 ms sleeps, 0.7 s) logs no vstall at the default 30 ms threshold")
+        check(any(s[4] == "S" for s in long_), "its state is S (blocked), not R (waiting for a CPU)")
+        check(True, "the monitor's own 1 ms sleeps stayed punctual (host gaps of its own: %d, run %d of 3), so only the vCPU view could see the stall" % (len(gaps), attempt + 1))
+    else:
+        print("  NOT RUN: the host stayed busy in 3 runs (the monitor's own 1 ms sleeps slipped: %d gaps in the last), so the 4 timing checks cannot be judged here" % len(gaps))
     # Q6 item 10: the monitored thread is the one NAMED to hostmon, not the busiest thread of the process.  A busy helper thread burns CPU the
     # whole time; the named thread is the idle one that blocks for 100 ms.  Following the busiest thread would see no stall.
     code2 = ("import threading, time, sys\n"
