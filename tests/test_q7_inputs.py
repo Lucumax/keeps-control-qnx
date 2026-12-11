@@ -38,11 +38,14 @@ r = sched(os.path.join(D, "badruns"), "--tag", "T", "--runs", "-3")
 check(r.returncode == 2, "runs -3 is refused")
 r = sched(os.path.join(D, "badruns"), "--tag", "T", "--runs", "999")
 check(r.returncode == 2, "runs 999 is refused")
-# the matrix runner validates the same way and writes nothing
-out = os.path.join(D, "mx_bad")
-shutil.rmtree(out, ignore_errors=True)
-r = run([PY, "-I", MX, out, "--tag", "x;id", "--period-ms", "10"])
-check(r.returncode == 2 and not os.path.exists(os.path.join(out, "journal.tsv")), "matrix.py refuses a bad tag before it writes a journal")
+# the matrix runner validates the same way and writes nothing (matrix.py needs POSIX: fcntl)
+if os.name == "nt":
+    print("  NOT RUN: the matrix.py check needs POSIX (fcntl)")
+else:
+    out = os.path.join(D, "mx_bad")
+    shutil.rmtree(out, ignore_errors=True)
+    r = run([PY, "-I", MX, out, "--tag", "x;id", "--period-ms", "10"])
+    check(r.returncode == 2 and not os.path.exists(os.path.join(out, "journal.tsv")), "matrix.py refuses a bad tag before it writes a journal")
 # exclusive creation: an existing schedule is not rewritten
 out = os.path.join(D, "excl")
 sched(out, *GOOD)

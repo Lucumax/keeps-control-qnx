@@ -7,5 +7,5 @@ three.js r187 (npm package three@0.187.0)
   so the page opens from file:// without a server and without any network request.
   Build recipe: view/vendor/three/README.txt.
 
-Playwright (devDependency of view/package.json, used only by tools/t17_check.mjs and view/test/shots.mjs)
+Playwright (devDependency of view/package.json, used only by tools/t17_check.mjs, view/test/film_check.mjs and view/test/shots.mjs)
   Apache-2.0, Microsoft Corporation. Not part of the page.

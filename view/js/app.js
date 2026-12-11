@@ -294,7 +294,7 @@
       e.title = 'pass line';
       body.appendChild(e); t.el = e; tl.ticks.push(t);
     });
-    setText($('tl-note'), (run.isFixture ? 'synthetic times; ' : '') + 'axis: square-root scale, 0 to 1.2 s; ticks are the pass lines (SPEC section 7)');
+    setText($('tl-note'), (run.isFixture ? 'synthetic times; ' : '') + 'axis: square-root scale, 0 to 1.2 s; ticks are the checker\'s pass lines');
   }
 
   function updateTimeline(dT, faultT) {

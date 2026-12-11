@@ -4,7 +4,7 @@ This is how to build the Keeps Control target for **QNX 8.0** and run it on a **
 
 Everything up to "Not done / known limits" is what you need to build and boot. The author's extra trial tooling is in [TOOLS.md](TOOLS.md) and can be skipped.
 
-Results from the QNX guest (times, counts, pass or fail verdicts, rings, logs, traces) are not published in this repo, because the QNX SDP licence terms do not allow it. The scripts write them to a local, git-ignored `private/` directory.
+Results from the QNX guest (times, counts, pass or fail verdicts, rings, logs, traces) are not published in this repo, because the QNX SDP licence terms do not allow it without BlackBerry's prior written approval. The scripts write them to a local, git-ignored `private/` directory.
 
 ## What you need
 - QNX Software Development Platform 8.0, installed at `~/qnx800` (or set `QNX_SDP`). The scripts here are bash and expect a Linux host. On Windows the author used WSL2 (Ubuntu 24.04); a Linux host works the same way. Source `~/qnx800/qnxsdp-env.sh` before using the tools (the scripts do this for you).

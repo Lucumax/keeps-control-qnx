@@ -31,6 +31,7 @@ QNX gives every process its own address space and gives a server the sender's id
 - **Bounded build**: the isolated build. The planner is a separate process with another user id, a priority ceiling and resource limits. Commands go through the door.
 - **Shared build**: the contrast build. The planner is a thread inside the controller's process and there is no door.
 - **Host simulation**: the same envelope check and arm model run on an ordinary computer with a simulated clock. It is not QNX and says nothing about QNX behaviour.
+- **Mutant**: a test-only build with one check removed on purpose by a compile flag, such as `INGRESS_MUTANT_NO_SENDER_CHECK` (listed in `target/ingress.h`). The tests pass only if they catch it. Mutants get their own names (for example `envelope_rm_mut` in `tools/qnx/build.sh`), and the guest image holds none of them (`BINS` in `tools/qnx/image.sh`).
 - **View fixture**: synthetic arm data made only to test the viewer. It is not a simulation result and no checker was run on it.
 
 ## QNX 8.0 pieces and where they are
@@ -82,7 +83,7 @@ You need your own QNX SDP 8.0 licence and install. Target: QNX 8.0 x86_64 under 
 
 What you should see in the live page (it also reconnects after a run ends, so it can stay open for step 4):
 
-- **Bounded build:** a stream of arm poses as the scripted plan runs. At 6 s the planner is killed. The page shows the fault, the arm brakes to a stop and holds still, a fresh planner starts, and the arm moves again.
+- **Bounded build:** a stream of arm poses as the scripted plan runs. At 6 s the planner is killed. The page lights "Planner killed", a fresh planner starts, and the arm moves again ("Motion resumed"). The stream is a 10 Hz sample of the controller, so the braking and the hold in between can fall between two samples and may not light on the page; step 5 of the exercise below checks the hold in the recorded ring.
 - **Shared build:** the same stream and the same kill, but the planner and the controller are one process, so the kill takes the controller down with it, the stream stops and nothing restarts.
 
 `run_trial.sh` also copies the run's evidence ring and logs to `private/demo/` (git-ignored; see Limits). To read a ring with the independent checker: `python -I host/check.py private/demo/demo_bounded.ring`. The options are explained in [docs/BUILD_QNX.md](docs/BUILD_QNX.md). No QNX header, library, binary or image is in this repo.
@@ -92,10 +93,10 @@ What you should see in the live page (it also reconnects after a run ends, so it
 A short exercise for an integrator who wants to see how a cell behaves when the planner fails. It uses the commands in the run block above (steps 0 to 5) with the live page open. It records what you observe. It has no pass or fail threshold and no numbers.
 
 1. Start the bounded run (step 3). **Observe:** the arm moves through the scripted pick and the page says "Planner running".
-2. The planner is killed at the scheduled time (`faultctl kill-planner`). **Observe:** the page lights "Planner killed".
-3. **Observe:** the arm brakes ("Braking"), then holds still ("Holding"). The position stream keeps arriving, so the page does not say "Signal lost".
-4. **Observe:** the page says "Planner restarting", then "Fresh planner ready". The supervisor has started a fresh planner (a new generation).
-5. **Observe:** "Motion resumed" appears only after "Holding". The arm does not go from braking straight into motion. The controller takes a new command only from hold.
+2. The planner is killed at the scheduled time (`faultctl kill-planner`). **Observe:** the page lights "Planner killed". The position stream keeps arriving, so the page does not say "Signal lost".
+3. **Observe:** the arm moves again and the page says "Motion resumed" and "Fresh planner ready". The supervisor has started a fresh planner (a new generation).
+4. **What the live page can miss.** The stream is a 10 Hz sample of the controller. The braking, the hold and the restart can each fall between two samples, so "Braking", "Holding" and "Planner restarting" may not light on the live page.
+5. **Check the hold in the recording.** Read the run's ring with the independent checker, `python -I host/check.py private/demo/demo_bounded.ring`, and find the line "first applied recovery after the arm is settled". The arm does not go from braking straight into motion: the controller takes a new command only from hold (`plant_control()` in `target/plant.c`).
 6. For contrast, run the shared build (step 4). The kill hits the one process that holds both the planner and the controller. **Observe:** the stream stops, the page says "Signal lost" and "Last reported position", the arm is greyed, and nothing restarts.
 7. Shut the guest down (step 5).
 
@@ -134,7 +135,7 @@ Setup is the virtual environment in [REPRODUCE.md](REPRODUCE.md) (step 1). Then,
 
         .venv/Scripts/python -I host/check.py results/hostsim/hang.ring
 
-   Look for `fault hang` in the header line and "observed fault is the one expected: hang observed". Here the planner process is still alive but sends no heartbeat. The simulated supervisor sees the missed heartbeat, kills the planner, fences its generation and starts a fresh one, and the checker finds the arm braked, held and restarted within its limits. To see it, open `view/index.html?run=hostsim-hang&film=0` (labelled HOST SIMULATION).
+   Look for `fault hang` in the header line and for "observed fault is the one expected (--expect): hang observed, hang expected". Here the planner process is still alive but sends no heartbeat. The simulated supervisor sees the missed heartbeat, kills the planner, fences its generation and starts a fresh one, and the checker finds the arm braked, held and restarted within its limits. To see it, open `view/index.html?run=hostsim-hang&film=0` (labelled HOST SIMULATION).
 
 4. **Run the same cases in all four motion phases:**
 
@@ -165,7 +166,7 @@ To try the design without a QNX licence, the host simulation runs the same envel
 - The "stop" is simulated. It is not a safe torque off and not a safety function.
 - Not certified, and not evidence for any certification.
 - The planner follows a scripted plan; no AI model is called.
-- Results from the QNX guest (times, counts, pass or fail verdicts, rings, logs, traces) are not published in this repo, because the QNX SDP licence terms do not allow it. The repo makes no claim about timing or about temporal interference.
+- Results from the QNX guest (times, counts, pass or fail verdicts, rings, logs, traces) are not published in this repo, because the QNX SDP licence terms do not allow it without BlackBerry's prior written approval. The repo makes no claim about timing or about temporal interference.
 - The priorities, the 10 Hz stream, the heartbeat and the other time values in the code are configured values, not measurements.
 
 ## What carries over to hardware and what does not
@@ -205,6 +206,10 @@ Next step: run the same binaries against a real arm's drives (hardware-in-the-lo
 | `docs/` | [BUILD_QNX.md](docs/BUILD_QNX.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [RING_FORMAT.md](docs/RING_FORMAT.md), [TOOLS.md](docs/TOOLS.md) (the author's trial tooling, optional) |
 
 Some code comments cite design-history labels (for example "SPEC section 6", "Q5 item 3", "T3", "R2"). They refer to private planning notes that are not in this repo. Each comment still says what the code does; the labels can be ignored.
+
+## How this was made
+
+Walter Guevara started this project on December 8, 2026, for the QNX Global Hackathon and built it with AI coding assistance. The video narration is an AI voice clone of his voice, used with his consent. Everything in this repo was made for the hackathon except the vendored three.js library (see [NOTICE](NOTICE)).
 
 ## Licence and third-party notices
 

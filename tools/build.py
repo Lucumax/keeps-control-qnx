@@ -194,7 +194,11 @@ def t_host_test():
     ok13 = run_ok([exe("t13")])
     ok13m = run_ok([exe("t13_mutseq")])
     ok13s = run_ok([exe("t13_mutstale")])
-    ok14 = True if os.name == "nt" else (run_ok([exe("t14")]) and run_ok([exe("t15")]) and run_ok([exe("t16")]))
+    if os.name == "nt":                         # POSIX headers (tests/shim): tools/qnx/hosttest.sh runs them in WSL
+        print("  NOT RUN on Windows: T14, T15, T16 need POSIX headers; run them under WSL2 or Linux", flush=True)
+        ok14 = True
+    else:
+        ok14 = run_ok([exe("t14")]) and run_ok([exe("t15")]) and run_ok([exe("t16")])
     okt = stamp_type_checks()
     return combine(ok1, ok5, ok32, ok12, ok13, ok13m, ok13s, ok14, okt)
 
@@ -226,6 +230,10 @@ def t_check():
         ring = os.path.join("results", "hostsim", name + ".ring")
         js = os.path.join("results", "hostsim", name + ".check.json")
         expect = "control" if name == "control" else name
+        if not os.path.exists(ring):                # the sim stage did not write it (on Windows: hostsim blocked by Application Control)
+            print("  NOT RUN: the checker on %s, which the sim stage did not write" % ring, flush=True)
+            oks.append(None)
+            continue
         oks.append(run_ok([PY, "-I", os.path.join("host", "check.py"), ring, "--json", js, "--expect", expect]))
     for t in ("test_makefile_sync.py", "test_checker_r1.py", "test_checker_r2.py", "test_checker_q4.py", "test_checker_q5.py", "test_checker_q6.py", "test_checker_q7.py", "test_clockguard.py", "test_q7_inputs.py", "test_matrix.py", "test_hostcorr.py", "test_hostmon.py", "test_t2_detector.py",
               "test_runs.py", "test_checker_negative.py"):

@@ -13,6 +13,9 @@ D = mkdir("clockguard")
 for _f in os.listdir(D):                       # a fresh directory every run: a stale guard file from an earlier run would change the checker's verdict
     os.remove(os.path.join(D, _f))
 print("Clock guard tests (synthetic measurements)")
+if os.name == "nt":                            # the guard runs in WSL or Linux beside the guest; Windows has no CLOCK_MONOTONIC_RAW
+    print("  NOT RUN: needs POSIX clocks (CLOCK_MONOTONIC_RAW)")
+    sys.exit(0)
 spec = importlib.util.spec_from_file_location("kc_clockguard", os.path.join(ROOT, "tools", "qnx", "clockguard.py"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "qnx"))
 cg = importlib.util.module_from_spec(spec)
