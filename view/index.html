@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keeps Control: operator view</title>
+<link rel="stylesheet" href="css/view.css">
+</head>
+<body>
+<main id="app" class="app" aria-label="Operator view">
+  <header class="top">
+    <div class="card state" id="card-state" data-state="waiting">
+      <span class="cap">Arm</span>
+      <strong id="state-val" role="status">Waiting</strong>
+      <span class="planner" id="planner" hidden></span>
+    </div>
+    <div class="card miss" id="card-miss" data-nofilm>
+      <span class="cap">Missed releases</span>
+      <strong id="miss-val">n/a</strong>
+      <span class="sub" id="miss-sub"></span>
+    </div>
+    <div class="grow"></div>
+    <div class="runid" id="runid" title="Run ID" data-nofilm></div>
+    <div class="badge" id="badge" role="note"></div>
+  </header>
+
+  <section class="side" id="side" aria-label="Work order and plan">
+    <div class="panel" id="panel-order">
+      <h2>Work order</h2>
+      <p id="order-text">Waiting for a run.</p>
+      <div class="inject" id="inject" hidden><span class="tag">Injected line</span><p id="inject-text"></p></div>
+      <p class="src" id="plan-src"></p>
+    </div>
+    <div class="panel" id="panel-plan">
+      <h2 id="plan-h">Plan</h2>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </section>
+
+  <section class="stage" id="stage" aria-label="3D view of the simulated arm">
+    <div class="pane pane-left" id="pane-left" hidden>
+      <div class="pane-title"><i class="bar red"></i><b>Shared build</b></div>
+      <div class="pane-note">Shared build run: not recorded yet (needs the QNX guest)</div>
+      <div class="pane-sub">Nothing is drawn here until a ring from the shared build exists. No stand-in data is shown.</div>
+    </div>
+    <div class="pane pane-main" id="pane-main">
+    <div class="pane-bar" id="pane-bar" hidden><div class="pane-title"><i class="bar cyan"></i><b id="pane-main-name">Bounded build</b><span class="pane-run" id="pane-run"></span></div><div class="pane-tick">release <b id="pane-tick">0</b> <span class="chip" id="pane-chip">RUNNING</span></div></div>
+    <div class="viewport" id="viewport"></div>
+    <div class="overlay" id="overlay">
+      <div class="chips-tl">
+        <div class="gen" id="gen" hidden>Generation <b id="gen-n">2</b></div>
+        <div class="big" id="big" hidden><span id="big-num">0.00</span><span class="unit">s</span><em id="big-cap">since the fault</em></div>
+      </div>
+      <div class="banner" id="banner" role="alert" hidden>Planner lost. Arm holding. Cell supervisor alerted.</div>
+      <div class="callout" id="reject" hidden>Rejected: path enters keep-out box</div>
+      <svg class="leader" id="leader" aria-hidden="true"><line id="leader-line" x1="0" y1="0" x2="0" y2="0"/><circle id="leader-dot" r="3" cx="0" cy="0"/></svg>
+      <div class="lbl" id="lbl-pick">pick</div>
+      <div class="lbl" id="lbl-place">place</div>
+      <div class="lbl keep" id="lbl-keep">keep-out box</div>
+      <div class="slowed-tag" id="slowed-tag" role="status" hidden>Slowed down</div>
+      <div class="lastpos" id="lastpos" hidden>Last reported position</div>
+      <div class="stale-chip" id="stale" hidden role="status">STALE <b id="stale-age">0</b> ms old</div>
+      <div class="livestatus" id="live-status" role="status" hidden>Waiting for the QNX guest stream</div>
+      <div class="readout" id="readout" aria-live="off"></div>
+      <div class="renderer-note" id="renderer-note" hidden>Flat fallback view: WebGL is not available</div>
+    </div>
+    </div>
+    <div class="split-cap" id="split-cap" hidden>Two runs, same pick, same kill. The shared-build run is not recorded yet.</div>
+  </section>
+
+  <section class="events" id="events" aria-label="What happened, in order">
+    <ol class="ev-list" id="ev-list">
+      <li data-ev="killed"><i></i><span>Planner killed</span></li>
+      <li data-ev="braking"><i></i><span>Braking</span></li>
+      <li data-ev="holding"><i></i><span>Holding</span></li>
+      <li data-ev="resumed"><i></i><span>Motion resumed</span></li>
+    </ol>
+  </section>
+
+  <details class="details" id="details" data-nofilm>
+    <summary id="details-sum">Details</summary>
+    <div class="details-body">
+    <section class="timeline" id="timeline" aria-label="Fault timeline">
+    <div class="tl-head"><h2 id="tl-title">Timeline from the checker result</h2><span class="muted" id="tl-note"></span></div>
+    <div class="tl-body" id="tl-body"></div>
+    <ol class="tl-legend" id="tl-legend"></ol>
+  </section>
+      <div class="panel check" id="panel-check" hidden>
+        <div class="check-head"><h2>make check</h2><span class="tagline" id="check-tag">HOST SIMULATION</span></div>
+        <pre class="term" id="check-term" aria-label="Checker result"></pre>
+      </div>
+    </div>
+  </details>
+
+  <section class="transport" id="transport" aria-label="Playback">
+    <div class="row">
+      <button id="btn-play" type="button" aria-pressed="false">Pause</button>
+      <button id="btn-restart" type="button">Restart</button>
+      <button id="btn-slow" type="button" hidden aria-pressed="false" title="Replay the buffered live take at a quarter of real time, labelled">Replay slowed</button>
+      <button id="btn-slowest" type="button" hidden aria-pressed="false" title="Replay the buffered take or ring at a tenth of real time, labelled">Replay slowest</button>
+      <label data-nofilm>Speed
+        <select id="sel-speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+      </label>
+      <label data-nofilm>Run
+        <select id="sel-run"></select>
+      </label>
+      <input id="seek" type="range" min="0" max="10" step="0.005" value="0" aria-label="Position in the run">
+      <span class="time" id="time" data-nofilm>0.00 s</span>
+    </div>
+    <div class="row secondary" data-nofilm>
+      <button id="btn-stream" type="button" aria-pressed="false" title="Stop delivering samples while the clock runs, to see the stale arm">Pause stream</button>
+      <button id="btn-split" type="button" hidden aria-pressed="false" title="Opening split: shared build left, bounded build right">Split view</button>
+      <button id="btn-cam" type="button" aria-pressed="false" title="Fixed three-quarter camera for filming, or orbit">Camera: fixed</button>
+      <button id="btn-theme" type="button" aria-pressed="false">Light theme</button>
+      <label class="file" title="Open a .ring file and, optionally, its .check.json">Open files<input id="file" type="file" multiple accept=".ring,.json"></label>
+      <button id="btn-export" type="button">Export frame log</button>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="foot">
+  <div class="foot-main" id="foot-main"><span class="src-label" id="foot-label"></span> &middot; simulated stop, not a safe torque off &middot; not certified &middot; <span id="foot-src">plan: SCRIPTED</span></div>
+</footer>
+
+<script src="vendor/three/three.bundle.js"></script>
+<script src="fixtures/fixtures.js"></script>
+<script src="hostsim/hostsim.js"></script>
+<script src="js/ring.js"></script>
+<script src="js/run.js"></script>
+<script src="js/scene3d.js"></script>
+<script src="js/scene2d.js"></script>
+<script src="js/live.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

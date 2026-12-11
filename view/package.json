@@ -1,0 +1,8 @@
+{
+  "name": "keeps-control-view",
+  "private": true,
+  "description": "Operator view test tooling (T17 check, screenshots). The page itself needs no install.",
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

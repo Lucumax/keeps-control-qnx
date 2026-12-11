@@ -1,0 +1,2 @@
+*.sh text eol=lf
+tools/qnx/g text eol=lf

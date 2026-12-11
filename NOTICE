@@ -1,0 +1,11 @@
+Third-party notices
+
+three.js r187 (npm package three@0.187.0)
+  Copyright 2010-2026 three.js authors. MIT licence; the licence text is in view/vendor/three/LICENSE.
+  Used in view/vendor/three/three.bundle.js: three.js core plus examples/jsm/controls/OrbitControls.js,
+  bundled into one classic-script file with esbuild (MIT, Evan Wallace; build tool only, not shipped)
+  so the page opens from file:// without a server and without any network request.
+  Build recipe: view/vendor/three/README.txt.
+
+Playwright (devDependency of view/package.json, used only by tools/t17_check.mjs and view/test/shots.mjs)
+  Apache-2.0, Microsoft Corporation. Not part of the page.
