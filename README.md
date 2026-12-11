@@ -1,6 +1,6 @@
 # Keeps Control
 
-Video: [VIDEO_URL]
+Video: https://youtu.be/w_GhT7j2XJc
 
 **A simulated robot arm keeps being controlled when the program that plans its moves crashes.** This repo is a QNX 8.0 demonstration of one design that does that.
 
